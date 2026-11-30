@@ -110,7 +110,15 @@ static NSDictionary<NSString*, NSDictionary*>* BHTSettingsPages(void) {
                       @"default": @NO},
                     @{@"key": @"hide_quote_tweets",
                       @"default": @NO},
+                    @{@"key": @"hide_ai_tweets",
+                      @"default": @NO},
+                    @{@"key": @"hide_paid_tweets",
+                      @"default": @NO},
                     @{@"key": @"hide_verified_tweets",
+                      @"default": @NO},
+                    @{@"key": @"hide_video_history",
+                      @"default": @NO},
+                    @{@"key": @"hide_article_history",
                       @"default": @NO},
                     @{@"key": @"restore_refresh_sounds",
                       @"default": @YES}
@@ -337,6 +345,11 @@ static NSDictionary<NSString*, NSDictionary*>* BHTSettingsPages(void) {
                         @"type": @"toggle"
                     },
                     @{
+                        @"key": @"hide_media_previews",
+                        @"default": @NO,
+                        @"type": @"toggle"
+                    },
+                    @{
                         @"key": @"disable_sensitive_tweet_warnings",
                         @"default": @YES,
                         @"type": @"toggle"
@@ -458,7 +471,16 @@ static NSDictionary<NSString*, NSDictionary*>* BHTSettingsPages(void) {
                       @"type": @"toggle"},
                     @{@"key": @"liquid_glass",
                       @"default": @NO,
-                      @"type": @"toggle"}
+                      @"type": @"toggle",
+                      @"requiresRestart": @YES},
+                    // X 12.46+ moves the glass tab bar into the iOS 27.1
+                    // vertical bar. Only devices with one (iPhone Duo) see it.
+                    @{@"key": @"vertical_tab_rail",
+                      @"default": @NO,
+                      @"type": @"toggle",
+                      @"parentKey": @"liquid_glass",
+                      @"requiresVerticalBar": @YES,
+                      @"requiresRestart": @YES}
                 ]
             },
             @"web": @{

@@ -68,14 +68,31 @@ static NSDictionary<NSString*, NSString*>* RenameKeyOverrides(void) {
 
 static NSArray<NSDictionary*>* RenameEdits(NSString* input) {
     static BHTTerminology* terminology = nil;
+    // UI strings repeat constantly, so remember the result per input string.
+    // NSNull marks "no edits needed". NSCache is thread-safe and sheds entries
+    // under memory pressure, so unique server-composed strings can't pile up.
+    static NSCache<NSString*, id>* cache = nil;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
         NSString* language = [NSBundle mainBundle].preferredLocalizations.firstObject ?: @"en";
         terminology = [[BHTTerminology alloc] initWithWords:RenameTable(@"RenameWords")
                                                     phrases:RenameTable(@"RenamePhrases")
                                                      locale:[NSLocale localeWithLocaleIdentifier:language]];
+        cache = [NSCache new];
+        cache.countLimit = 2000;
     });
-    return [terminology editsForString:input];
+
+    if (!input.length) {
+        return nil;
+    }
+    id cached = [cache objectForKey:input];
+    if (cached) {
+        return cached == [NSNull null] ? nil : cached;
+    }
+    NSArray<NSDictionary*>* edits = [terminology editsForString:input];
+    // Copy the key: callers may pass a mutable string they later change.
+    [cache setObject:edits ?: [NSNull null] forKey:[input copy]];
+    return edits;
 }
 
 static NSString* RestoreTwitterTerminology(NSString* input) {

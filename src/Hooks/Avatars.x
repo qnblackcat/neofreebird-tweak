@@ -24,7 +24,16 @@ static char kAvatarBarOriginalBackground;
 static char kDashAvatarOriginalBorderWidth;
 
 static void UpdateDashAvatarDecorations(UIView* avatar) {
-    Class dashAvatarClass = objc_getClass("_TtC11TwitterDash19DashAvatarImageView");
+    static Class dashAvatarClass, avatarClass;
+    static Ivar shadowIvar;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        dashAvatarClass = objc_getClass("_TtC11TwitterDash19DashAvatarImageView");
+        avatarClass = objc_getClass("TFNAvatarImageView");
+        shadowIvar = avatarClass
+            ? class_getInstanceVariable(avatarClass, "_circularShadowLayer")
+            : NULL;
+    });
     if (!dashAvatarClass || ![avatar isKindOfClass:dashAvatarClass]) return;
 
     BOOL square = [BHTSettings boolForKey:@"square_avatars"];
@@ -37,9 +46,6 @@ static void UpdateDashAvatarDecorations(UIView* avatar) {
                                      OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         }
         if (avatar.layer.borderWidth != 0) avatar.layer.borderWidth = 0;
-        Class avatarClass = objc_getClass("TFNAvatarImageView");
-        Ivar shadowIvar = avatarClass ? class_getInstanceVariable(
-            avatarClass, "_circularShadowLayer") : NULL;
         CALayer* shadow = shadowIvar ? object_getIvar(avatar, shadowIvar) : nil;
         if (shadow && !shadow.hidden) shadow.hidden = YES;
     } else if (borderWidth) {

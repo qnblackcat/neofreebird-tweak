@@ -199,7 +199,12 @@ static UIColor* BHTReplaceKnownAccent(UIColor* color, UIColor* currentNative) {
 // MARK: - Dim background recolor
 
 static BOOL BHTIsInsideScrollEdgeTreatment(UIView* view) {
-    Class treatmentClass = NSClassFromString(@"_TtC13XDesignSystem19ScrollEdgeTreatment");
+    static Class treatmentClass;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        treatmentClass = NSClassFromString(@"_TtC13XDesignSystem19ScrollEdgeTreatment");
+    });
+    if (!treatmentClass) return NO;
     for (UIView* parent = view.superview; parent; parent = parent.superview) {
         if ([parent isKindOfClass:treatmentClass]) return YES;
     }
@@ -232,7 +237,8 @@ static BOOL BHTIsScrollEdgeBlurTintView(UIView* view) {
 }
 
 static void BHTApplyScrollEdgeBlur(XDSBlur* blur) {
-    if (!BHTIsInsideScrollEdgeTreatment(blur)) return;
+    // Cheap setting check first: this runs on every layout pass.
+    if (!BHTDimThemeEnabled() || !BHTIsInsideScrollEdgeTreatment(blur)) return;
     Ivar tintField = class_getInstanceVariable(object_getClass(blur), "tintView");
     UIView* tintView = tintField ? object_getIvar(blur, tintField) : nil;
     if (![tintView isKindOfClass:UIView.class]) return;
@@ -241,7 +247,7 @@ static void BHTApplyScrollEdgeBlur(XDSBlur* blur) {
 }
 
 static void BHTApplyScrollEdgeFade(UIView* fade) {
-    if (!BHTIsInsideScrollEdgeTreatment(fade) || !BHTDimThemeEnabled() ||
+    if (!BHTDimThemeEnabled() || !BHTIsInsideScrollEdgeTreatment(fade) ||
         fade.traitCollection.userInterfaceStyle != UIUserInterfaceStyleDark) return;
 
     Ivar gradientField = class_getInstanceVariable(object_getClass(fade), "gradientLayer");
@@ -304,8 +310,12 @@ static void BHTApplyScrollEdgeFade(UIView* fade) {
 %end
 
 static void BHTApplyDimScrollEdgeChildren(UIView* treatment) {
-    Class blurClass = NSClassFromString(@"XDSBlur");
-    Class fadeClass = NSClassFromString(@"_TtC13XDesignSystem18ScrollEdgeFadeView");
+    static Class blurClass, fadeClass;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        blurClass = NSClassFromString(@"XDSBlur");
+        fadeClass = NSClassFromString(@"_TtC13XDesignSystem18ScrollEdgeFadeView");
+    });
     NSMutableArray<UIView*>* pending = [treatment.subviews mutableCopy];
     while (pending.count) {
         UIView* view = pending.lastObject;

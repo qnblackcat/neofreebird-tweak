@@ -37,10 +37,12 @@ static BOOL AccountIsGenuinelyPremium(void) {
 
 // MARK: - Feature switch overrides
 
-static NSNumber* FeatureSwitchOverrideValueForKey(NSString* key) {
-    if (![key isKindOfClass:[NSString class]]) {
-        return nil;
-    }
+// Set while computing an override whose value depends on live state (the
+// account, or the genuine-gate flags) rather than on settings alone, so the
+// result must not be cached.
+static __thread BOOL FeatureSwitchResultUncacheable = NO;
+
+static NSNumber* ComputeFeatureSwitchOverrideForKey(NSString* key) {
 
     // Custom timelines overrides
     BOOL hideCustomTimelines = [BHTSettings boolForKey:@"hide_custom_timelines"];
@@ -311,9 +313,10 @@ static NSNumber* FeatureSwitchOverrideValueForKey(NSString* key) {
         return @2;
     }
 
-    if (!ReportGenuineTabGates) {
-        if ([key isEqualToString:@"subscriptions_premium_hub_enabled"] ||
-            [key isEqualToString:@"recruiting_global_jobs_hub_enabled"]) {
+    if ([key isEqualToString:@"subscriptions_premium_hub_enabled"] ||
+        [key isEqualToString:@"recruiting_global_jobs_hub_enabled"]) {
+        FeatureSwitchResultUncacheable = YES;
+        if (!ReportGenuineTabGates) {
             return @YES;
         }
     }
@@ -439,12 +442,53 @@ static NSNumber* FeatureSwitchOverrideValueForKey(NSString* key) {
     // while the spoof hides them.
     if ([key isEqualToString:@"creator_studio_nav_enabled"] ||
         [key isEqualToString:@"creator_monetization_dashboard_enabled"]) {
+        FeatureSwitchResultUncacheable = YES;
         if (!AccountIsGenuinelyPremium()) {
             return @NO;
         }
     }
 
     return nil;
+}
+
+// The app asks for feature switches constantly, and the chain above is long, so
+// remember the answer per key (NSNull = no override). Results only depend on
+// settings, which live in NSUserDefaults, so any defaults change flushes the
+// cache. Keys that read live state skip it (see the flag above).
+static NSNumber* FeatureSwitchOverrideValueForKey(NSString* key) {
+    if (![key isKindOfClass:[NSString class]]) {
+        return nil;
+    }
+
+    static NSCache<NSString*, id>* cache = nil;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        cache = [NSCache new];
+        cache.countLimit = 4000;
+        [[NSNotificationCenter defaultCenter]
+            addObserverForName:NSUserDefaultsDidChangeNotification
+                        object:nil
+                         queue:nil
+                    usingBlock:^(__unused NSNotification* note) {
+                        [cache removeAllObjects];
+                    }];
+    });
+
+    id cached = [cache objectForKey:key];
+    if (cached) {
+        return cached == [NSNull null] ? nil : cached;
+    }
+
+    BOOL savedFlag = FeatureSwitchResultUncacheable;
+    FeatureSwitchResultUncacheable = NO;
+    NSNumber* value = ComputeFeatureSwitchOverrideForKey(key);
+    BOOL uncacheable = FeatureSwitchResultUncacheable;
+    FeatureSwitchResultUncacheable = savedFlag;
+
+    if (!uncacheable) {
+        [cache setObject:value ?: [NSNull null] forKey:[key copy]];
+    }
+    return value;
 }
 
 // Every feature switch facade bottoms out in TFSFeatureSwitches, but instances

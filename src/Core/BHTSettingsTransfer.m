@@ -6,9 +6,9 @@
 //
 
 #import "Core/BHTSettingsTransfer.h"
+#import "AppIcon/AppIconItem.h"
 #import "Core/BHTBundle.h"
 #import "Core/BHTSettings.h"
-#import "AppIcon/AppIconItem.h"
 #import "Headers/Helpers.h"
 
 NSString* const BHTSettingsTransferErrorDomain = @"com.neofreebird.settings-transfer";

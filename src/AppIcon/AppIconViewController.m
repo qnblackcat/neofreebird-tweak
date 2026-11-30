@@ -33,9 +33,9 @@ static UIImage* VirtualIconThumbnail(NSString* path) {
     if (!source)
         return nil;
     NSDictionary* options = @{
-        (__bridge id)kCGImageSourceCreateThumbnailFromImageAlways : @YES,
-        (__bridge id)kCGImageSourceCreateThumbnailWithTransform : @YES,
-        (__bridge id)kCGImageSourceThumbnailMaxPixelSize : @360,
+        (__bridge id)kCGImageSourceCreateThumbnailFromImageAlways: @YES,
+        (__bridge id)kCGImageSourceCreateThumbnailWithTransform: @YES,
+        (__bridge id)kCGImageSourceThumbnailMaxPixelSize: @360,
     };
     CGImageRef image =
         CGImageSourceCreateThumbnailAtIndex(source, 0, (__bridge CFDictionaryRef)options);

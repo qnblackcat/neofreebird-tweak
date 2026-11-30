@@ -29,9 +29,9 @@
             bundlePath = [NSURL fileURLWithPath:roothidePath];
         } else
 #endif
-        if ([fileManager
-                fileExistsAtPath:
-                    @"/Library/Application Support/BHT/BHTwitter.bundle"]) {
+            if ([fileManager
+                    fileExistsAtPath:
+                        @"/Library/Application Support/BHT/BHTwitter.bundle"]) {
             bundlePath = [NSURL
                 fileURLWithPath:@"/Library/Application Support/BHT/BHTwitter.bundle"];
         } else if ([fileManager fileExistsAtPath:@"/var/jb/Library/Application "

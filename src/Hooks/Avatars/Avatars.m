@@ -8,8 +8,8 @@ void UpdateDashAvatarDecorations(UIView* avatar) {
         dashAvatarClass = objc_getClass("_TtC11TwitterDash19DashAvatarImageView");
         avatarClass = objc_getClass("TFNAvatarImageView");
         shadowIvar = avatarClass
-            ? class_getInstanceVariable(avatarClass, "_circularShadowLayer")
-            : NULL;
+                         ? class_getInstanceVariable(avatarClass, "_circularShadowLayer")
+                         : NULL;
     });
     if (!dashAvatarClass || ![avatar isKindOfClass:dashAvatarClass]) return;
 

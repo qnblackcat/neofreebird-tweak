@@ -23,7 +23,7 @@ runs:
     - name: Download Theos
       uses: actions/checkout@v6
       with:
-        repository: theos/theos
+        repository: roothide/theos
         ref: master
         path: theos
         submodules: recursive
